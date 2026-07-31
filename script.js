@@ -124,15 +124,36 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }
 
-  /* ---------- Contact form (client-side demo only) ---------- */
-  var form = document.getElementById('contact-form');
-  if (form){
-    form.addEventListener('submit', function(e){
-      e.preventDefault();
-      form.style.display = 'none';
-      document.getElementById('form-success').classList.add('show');
+  /* ---------- Contact form (submits to Formspree) ---------- */
+var form = document.getElementById('contact-form');
+if (form){
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+
+    var submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn){ submitBtn.disabled = true; submitBtn.style.opacity = '0.7'; }
+
+    fetch(form.action, {
+      method: 'POST',
+      body: new FormData(form),
+      headers: { 'Accept': 'application/json' }
+    }).then(function(response){
+      if (response.ok){
+        form.style.display = 'none';
+        document.getElementById('form-success').classList.add('show');
+      } else {
+        response.json().then(function(data){
+          var errMsg = (data && data.errors) ? data.errors.map(function(er){ return er.message; }).join(', ') : 'Something went wrong. Please try again.';
+          alert(errMsg);
+          if (submitBtn){ submitBtn.disabled = false; submitBtn.style.opacity = '1'; }
+        });
+      }
+    }).catch(function(){
+      alert('Network error — please check your connection and try again.');
+      if (submitBtn){ submitBtn.disabled = false; submitBtn.style.opacity = '1'; }
     });
-  }
+  });
+}
 
 });
 
